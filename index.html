@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assistant Recueil de la Parole de l'Élève</title>
+  <style>
+    :root {
+      --primary: #00555A;
+      --primary-light: #E6F2F2;
+      --bg: #F4F7F8;
+      --card: #FFFFFF;
+      --text: #1F2933;
+      --muted: #52606D;
+      --border: #CBD5E1;
+      --radius: 12px;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      transition: background-color 0.2s, font-size 0.2s;
+    }
+
+    /* ÉCRAN DE VERROUILLAGE PAR MOT DE PASSE */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #003D40 0%, #00555A 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    .auth-gate.unlocked {
+      display: none;
+    }
+
+    .auth-card {
+      background: #FFFFFF;
+      padding: 32px 28px;
+      border-radius: 16px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+      text-align: center;
+    }
+
+    .auth-icon {
+      width: 52px;
+      height: 52px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .auth-card h2 {
+      color: var(--primary);
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+    }
+
+    .auth-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .auth-input-wrap {
+      position: relative;
+      margin-bottom: 14px;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 13px 58px 13px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+
+    .auth-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .auth-eye {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .auth-submit {
+      width: 100%;
+      padding: 13px 16px;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .auth-submit:hover {
+      opacity: 0.92;
+    }
+
+    .auth-error {
+      color: #DC2626;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .auth-error.visible {
+      display: block;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* BARRE D'ACCESSIBILITÉ EN TÊTE */
+    .a11y-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-a11y {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #FFFFFF;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      transition: all 0.2s ease;
+    }
+
+    .btn-a11y:hover {
+      background: var(--primary-light);
+    }
+
+    .btn-a11y[aria-pressed="true"] {
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(0, 85, 90, 0.22);
+    }
+
+    .a11y-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #94A3B8;
+      display: inline-block;
+    }
+
+    .btn-a11y[aria-pressed="true"] .a11y-dot {
+      background: #4ADE80;
+    }
+
+    /* MODE LECTURE FACILITÉE (FALC / ACCESSIBILITÉ RENFORCÉE) */
+    body.easy-read {
+      background-color: #FFFDF7;
+      color: #111827;
+      font-size: 1.12rem;
+      line-height: 1.8;
+      letter-spacing: 0.025em;
+      word-spacing: 0.08em;
+    }
+
+    body.easy-read * {
+      font-family: Verdana, "Trebuchet MS", Arial, sans-serif;
+    }
+
+    body.easy-read .card {
+      background: #FFFFFF;
+      border: 2px solid #1E293B;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    body.easy-read header {
+      background: #003D40;
+      border: 2px solid #002628;
+    }
+
+    body.easy-read header h1 {
+      font-size: 1.55rem;
+      line-height: 1.4;
+    }
+
+    body.easy-read header p,
+    body.easy-read .hint,
+    body.easy-read .mode-btn span {
+      font-size: 1.02rem;
+      color: #1F2933;
+      line-height: 1.65;
+    }
+
+    body.easy-read header p {
+      color: #FFFFFF;
+    }
+
+    body.easy-read .section-title {
+      font-size: 1.22rem;
+      margin-bottom: 18px;
+    }
+
+    body.easy-read .step-num {
+      width: 30px;
+      height: 30px;
+      font-size: 1rem;
+    }
+
+    body.easy-read .mode-switch,
+    body.easy-read .btn-group {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    body.easy-read .mode-btn,
+    body.easy-read select,
+    body.easy-read input[type="text"],
+    body.easy-read textarea,
+    body.easy-read .btn,
+    body.easy-read .btn-toggle-prompt {
+      border-width: 2px;
+      border-color: #334155;
+      font-size: 1.05rem;
+      padding: 14px 16px;
+      line-height: 1.6;
+    }
+
+    body.easy-read .mode-btn.active {
+      background: #D9F2F0;
+      border-color: #003D40;
+    }
+
+    body.easy-read .examples-box {
+      background: #F8FAFC;
+      border: 2px solid #334155;
+      padding: 16px 20px;
+      font-size: 1.02rem;
+    }
+
+    body.easy-read .prompt-preview {
+      font-size: 1rem;
+      line-height: 1.7;
+      background: #FFFDF7;
+      border: 2px solid #334155;
+    }
+
+    /* BANDEAU SUPÉRIEUR + QR CODE */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 20px 24px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .header-content {
+      flex: 1;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.92rem;
+      opacity: 0.92;
+    }
+
+    .badge-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .qr-box {
+      background: #fff;
+      padding: 8px;
+      border-radius: 10px;
+      text-align: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.15s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+
+    .qr-box:hover {
+      transform: scale(1.03);
+    }
+
+    .qr-box img {
+      display: block;
+      width: 84px;
+      height: 84px;
+    }
+
+    .qr-box span {
+      display: block;
+      color: var(--primary);
+      font-size: 0.68rem;
+      font-weight: 700;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .qr-box {
+        align-self: flex-end;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 10px;
+      }
+      .qr-box img {
+        width: 56px;
+        height: 56px;
+      }
+      .qr-box span {
+        margin-top: 0;
+        text-align: left;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-num {
+      background: var(--primary);
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 520px) {
+      .mode-switch {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-btn {
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .mode-btn strong {
+      display: block;
+      font-size: 0.95rem;
+      color: var(--primary);
+      margin-bottom: 2px;
+    }
+
+    .mode-btn span {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    select, input[type="text"], textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+
+    select:focus, input[type="text"]:focus, textarea:focus, button:focus-visible, a:focus-visible {
+      outline: 3px solid #F59E0B;
+      outline-offset: 2px;
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    /* ENCADRÉ SIMPLE D'EXEMPLES PÉDAGOGIQUES (SANS BOUTONS) */
+    .examples-box {
+      background: #F8FAFC;
+      border-left: 4px solid var(--primary);
+      border-top: 1px solid #E2E8F0;
+      border-right: 1px solid #E2E8F0;
+      border-bottom: 1px solid #E2E8F0;
+      border-radius: 0 8px 8px 0;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .examples-box-title {
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+      font-size: 0.86rem;
+    }
+
+    .examples-list {
+      padding-left: 18px;
+      color: var(--muted);
+    }
+
+    .examples-list li {
+      margin-bottom: 5px;
+    }
+
+    .examples-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    .examples-list strong {
+      color: var(--text);
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .btn-group {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .btn {
+      padding: 13px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-duck {
+      background: #DE5833;
+      color: #fff;
+    }
+
+    .btn-mistral {
+      background: #1E1E1E;
+      color: #fff;
+    }
+
+    .btn-copy {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      grid-column: 1 / -1;
+    }
+
+    /* TIROIR DÉPLIABLE POUR AFFICHER / MASQUER LE PROMPT (CACHÉ PAR DÉFAUT) */
+    .prompt-drawer {
+      margin-top: 16px;
+      border-top: 1px solid #E2E8F0;
+      padding-top: 14px;
+    }
+
+    .btn-toggle-prompt {
+      background: #F8FAFC;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-toggle-prompt:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .chevron {
+      display: inline-block;
+      transition: transform 0.2s ease;
+      font-size: 0.75rem;
+    }
+
+    .btn-toggle-prompt[aria-expanded="true"] .chevron {
+      transform: rotate(90deg);
+    }
+
+    .prompt-collapse-panel {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .prompt-collapse-panel.open {
+      display: block;
+    }
+
+    .prompt-preview {
+      width: 100%;
+      min-height: 220px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.84rem;
+      color: #1E293B;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      line-height: 1.45;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #102A43;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 1000;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* MODALE QR CODE AGRANDI */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      padding: 24px;
+      border-radius: 16px;
+      text-align: center;
+      max-width: 340px;
+      width: 100%;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+
+    .modal-card h3 {
+      color: var(--primary);
+      margin-bottom: 8px;
+      font-size: 1.1rem;
+    }
+
+    .modal-card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-card img {
+      width: 240px;
+      height: 240px;
+      margin: 0 auto 14px;
+      display: block;
+    }
+
+    .url-pill {
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      word-break: break-all;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ÉCRAN DE VERROUILLAGE -->
+<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <form class="auth-card" id="authForm">
+    <div class="auth-icon" aria-hidden="true">&#128274;</div>
+    <h2 id="authTitle">Accès réservé</h2>
+    <p>Saisissez le mot de passe communiqué pour accéder à l'assistant.</p>
+    <div class="auth-input-wrap">
+      <input type="password" id="accessCodeInput" class="auth-input" placeholder="Mot de passe..." autocomplete="current-password" required />
+      <button type="button" class="auth-eye" id="togglePwdEye" aria-label="Afficher ou masquer le mot de passe">Voir</button>
+    </div>
+    <button type="submit" class="auth-submit">Accéder à l'outil</button>
+    <div class="auth-error" id="authError" role="alert">Mot de passe incorrect. Veuillez réessayer.</div>
+  </form>
+</div>
+
+<div class="container">
+  <!-- BARRE ACCESSIBILITÉ / LECTURE FACILITÉE -->
+  <div class="a11y-toolbar">
+    <button type="button" class="btn-a11y" id="btnEasyRead" aria-pressed="false" title="Activer ou désactiver l'affichage en lecture facilitée">
+      <span class="a11y-dot" aria-hidden="true"></span>
+      <span id="easyReadLabel">Lecture facilitée : Désactivée</span>
+    </button>
+  </div>
+
+  <header>
+    <div class="header-content">
+      <h1 id="mainTitle">Assistant — Recueil de la parole de l'élève</h1>
+      <p id="mainSubtitle">Préparez une posture d'écoute ou analysez un échange à posteriori à partir des repères institutionnels (Éduscol, Académie de Grenoble, CIDE, CNCPH).</p>
+      <div class="badge-bar">
+        <span class="badge">Ouvrir la parole</span>
+        <span class="badge">Ne pas enquêter</span>
+        <span class="badge">Adapter aux EBEP</span>
+        <span class="badge">IA Souveraine (Duck.ai / Mistral)</span>
+      </div>
+    </div>
+    <div class="qr-box" id="qrTrigger" role="button" tabindex="0" title="Cliquer pour agrandir le QR Code de partage">
+      <img id="qrSmall" alt="QR Code de partage" />
+      <span>Partager<br>(Agrandir)</span>
+    </div>
+  </header>
+
+  <!-- BLOC 1 : TEMPORALITÉ -->
+  <div class="card">
+    <div class="section-title">
+      <span class="step-num">1</span> <span id="titleStep1">Choisir le moment d'analyse</span>
+    </div>
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="btn-apriori">
+        <strong id="labelApriori">À priori (Préparer l'écoute)</strong>
+        <span id="descApriori">Je m'apprête à recevoir un élève ou j'anticipe une situation d'échange.</span>
+      </button>
+      <button type="button" class="mode-btn" id="btn-aposteriori">
+        <strong id="labelAposteriori">À posteriori (Analyser / Reformuler)</strong>
+        <span id="descAposteriori">L'échange a déjà eu lieu : j'évalue ma réponse et cherche des alternatives.</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- BLOC 2 : PROFIL ÉLÈVE -->
+  <div class="card">
+    <div class="section-title">
+      <span class="step-num">2</span> <span id="titleStep2">Profil de l'élève et besoins particuliers</span>
+    </div>
+    <div class="form-group">
+      <label for="profil" id="labelProfil">Situation ou besoin particulier éventuel</label>
+      <select id="profil">
+        <option value="standard">Élève sans besoin particulier identifié (cycle 2, cycle 3, collège, lycée)</option>
+        <option value="jeune">Jeune enfant (maternelle / début de primaire — forte sensibilité à la suggestion)</option>
+        <option value="ebep_non_verbal">EBEP — Élève non verbal ou communication limitée (CAA, pictogrammes, gestes)</option>
+        <option value="ebep_di">EBEP — Déficience intellectuelle (phrases courtes, un sujet à la fois, suggestibilité accrue)</option>
+        <option value="ebep_langage">EBEP — Dyslexie, troubles du langage, TSA ou élève allophone (questions littérales, pas d'interprétation par un proche)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- BLOC 3 : CONTEXTE SCOLAIRE -->
+  <div class="card">
+    <div class="section-title">
+      <span class="step-num">3</span> <span id="titleStepContext">Contexte scolaire de l'échange</span>
+    </div>
+    <div class="form-group">
+      <label for="contexteLieu" id="labelContexteLieu">Lieu, temps ou dispositif scolaire</label>
+      <select id="contexteLieu">
+        <option value="classe_collectif">En classe — temps collectif (consigne, mise en commun, cours dialogué)</option>
+        <option value="classe_atelier">En classe — travail en groupe, atelier ou temps individuel à la table</option>
+        <option value="interclasse_couloir">Fin de séance, seuil de porte, couloir ou interclasse</option>
+        <option value="recreation_cour">Cour de récréation, préau, restauration scolaire ou temps périscolaire</option>
+        <option value="entretien_individuel">Entretien individuel programmé ou bureau (vie scolaire, infirmerie, rendez-vous)</option>
+        <option value="sortie_activite">Sortie scolaire, EPS, atelier pratique ou transport</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="contexteDetails" id="labelContexteDetails">Précisions utiles sur le contexte (facultatif)</label>
+      <span class="hint" id="hintContexteDetails">Ex. : présence d'autres élèves à proximité, urgence de fin d'heure, activité évaluée, tension préalable dans le groupe...</span>
+      <input type="text" id="contexteDetails" placeholder="Précisez si besoin l'environnement, la présence de pairs ou le moment de la journée..." />
+    </div>
+  </div>
+
+  <!-- BLOC 4 : PAROLE DE L'ÉLÈVE -->
+  <div class="card">
+    <div class="section-title">
+      <span class="step-num">4</span> <span id="titleStep3">Parole ou attitude de l'élève</span>
+    </div>
+
+    <div class="form-group">
+      <label for="paroleEleve" id="labelParole">Ce que l'élève dit, exprime ou manifeste</label>
+      <span class="hint" id="hintParole">Saisissez les mots exacts de l'élève ou décrivez son attitude observable.</span>
+
+      <div class="examples-box">
+        <div class="examples-box-title" id="examplesTitle">Exemples de situations pour vous guider :</div>
+        <ul class="examples-list" id="examplesList">
+          <li><strong>Demande pratique (parole informative) :</strong> « Madame, je n'ai pas compris la consigne de l'exercice 2 » ou « On a fini, on passe à la suite ? »</li>
+          <li><strong>Vécu ou prise de risque (parole signifiante) :</strong> « Dans ce groupe, personne n'écoute mes idées » ou un élève propose une interprétation erronée d'un texte.</li>
+          <li><strong>Blocage ou retrait (parole empêchée) :</strong> Un élève arrive contrarié, baisse la tête et refuse de parler, ou bafouille puis se tait lors d'un atelier oral.</li>
+          <li><strong>Révélation ou alerte (confidence) :</strong> Un élève confie en fin de cours une dispute familiale ou une mise à l'écart répétée dans la cour.</li>
+        </ul>
+      </div>
+
+      <textarea id="paroleEleve" placeholder="Saisissez ici la parole exacte ou l'attitude observée de l'élève..."></textarea>
+    </div>
+
+    <div class="form-group" id="group-reponse-adulte" style="display: none;">
+      <label for="reponseAdulte" id="labelAdulte">Réponse spontanée de l'adulte (à analyser à posteriori)</label>
+      <span class="hint" id="hintAdulte">Indiquez la phrase prononcée par l'adulte afin que l'IA identifie ce qui ouvre ou ferme le dialogue.</span>
+      <textarea id="reponseAdulte" placeholder="Ex : « On entre, on s'assoit, et on n'en parle pas maintenant » ou « Est-ce que quelqu'un t'a tapé ? »..."></textarea>
+    </div>
+  </div>
+
+  <!-- BLOC 5 : ENVOI VERS IA ET APERÇU MASQUÉ PAR DÉFAUT -->
+  <div class="card">
+    <div class="section-title">
+      <span class="step-num">5</span> <span id="titleStep4">Envoi vers l'IA souveraine</span>
+    </div>
+    <p class="hint" id="hintStep4" style="margin-bottom: 12px;">
+      Cliquez sur l'un des boutons ci-dessous : le prompt documenté est copié automatiquement dans votre presse-papier et l'IA s'ouvre dans un nouvel onglet (faites ensuite <strong>Coller / Ctrl+V</strong>).
+    </p>
+
+    <div class="btn-group">
+      <a href="https://duck.ai" target="_blank" rel="noopener noreferrer" class="btn btn-duck" id="linkDuck">
+        Copier et ouvrir Duck.ai
+      </a>
+      <a href="https://chat.mistral.ai" target="_blank" rel="noopener noreferrer" class="btn btn-mistral" id="linkMistral">
+        Copier et ouvrir Le Chat (Mistral)
+      </a>
+      <button type="button" class="btn btn-copy" id="btnCopyOnly">
+        Copier le prompt dans le presse-papier
+      </button>
+    </div>
+
+    <!-- TIROIR REPLIÉ PAR DÉFAUT -->
+    <div class="prompt-drawer">
+      <button type="button" class="btn-toggle-prompt" id="btnTogglePrompt" aria-expanded="false" aria-controls="promptPanel">
+        <span class="chevron" aria-hidden="true">&#9654;</span>
+        <span id="togglePromptLabel">Afficher le prompt généré (aperçu technique)</span>
+      </button>
+      <div class="prompt-collapse-panel" id="promptPanel">
+        <label for="promptPreview" id="labelPreview" style="margin-bottom: 6px; color: var(--primary);">Contenu complet copié vers l'IA :</label>
+        <textarea id="promptPreview" class="prompt-preview" readonly></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE QR CODE -->
+<div class="modal-backdrop" id="qrModal">
+  <div class="modal-card">
+    <h3>Partager l'application</h3>
+    <p>Scannez ce QR Code avec un smartphone pour ouvrir directement l'assistant.</p>
+    <img id="qrLarge" alt="Grand QR Code de partage" />
+    <div class="url-pill" id="shareUrlText"></div>
+    <button type="button" class="btn btn-copy" id="closeModalBtn" style="width: 100%;">Fermer</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">Prompt copié !</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // --- GESTION DU VERROUILLAGE (SHA-256) ---
+    const EXPECTED_HASH = "e264b7bdb536292ec8609073ccb509d67119235b2e4d1c18e7eb38596faa5ec9";
+    const AUTH_STORAGE_KEY = "parole_eleve_auth_v1";
+    const authGate = document.getElementById("authGate");
+    const authForm = document.getElementById("authForm");
+    const accessCodeInput = document.getElementById("accessCodeInput");
+    const togglePwdEye = document.getElementById("togglePwdEye");
+    const authError = document.getElementById("authError");
+
+    async function computeSha256(text) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(function (b) {
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+    }
+
+    function unlockApplication() {
+      authGate.classList.add("unlocked");
+      try {
+        sessionStorage.setItem(AUTH_STORAGE_KEY, EXPECTED_HASH);
+      } catch (e) {}
+    }
+
+    (async function initAuth() {
+      try {
+        if (sessionStorage.getItem(AUTH_STORAGE_KEY) === EXPECTED_HASH) {
+          unlockApplication();
+          return;
+        }
+      } catch (e) {}
+
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = params.get("code");
+      if (urlCode) {
+        const urlHash = await computeSha256(urlCode.trim());
+        if (urlHash === EXPECTED_HASH) {
+          unlockApplication();
+          return;
+        }
+      }
+      accessCodeInput.focus();
+    })();
+
+    togglePwdEye.addEventListener("click", function () {
+      const isHidden = accessCodeInput.type === "password";
+      accessCodeInput.type = isHidden ? "text" : "password";
+      togglePwdEye.textContent = isHidden ? "Masquer" : "Voir";
+    });
+
+    authForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      authError.classList.remove("visible");
+      const candidate = accessCodeInput.value.trim();
+      if (!candidate) return;
+      const hash = await computeSha256(candidate);
+      if (hash === EXPECTED_HASH) {
+        unlockApplication();
+      } else {
+        authError.classList.add("visible");
+        accessCodeInput.select();
+      }
+    });
+
+    // --- LOGIQUE DE L'ASSISTANT ---
+    let currentMode = "apriori";
+    let easyReadActive = false;
+    let promptVisible = false;
+
+    const btnEasyRead = document.getElementById("btnEasyRead");
+    const easyReadLabel = document.getElementById("easyReadLabel");
+    const btnApriori = document.getElementById("btn-apriori");
+    const btnAposteriori = document.getElementById("btn-aposteriori");
+    const groupReponseAdulte = document.getElementById("group-reponse-adulte");
+    const profilSelect = document.getElementById("profil");
+    const contexteLieuSelect = document.getElementById("contexteLieu");
+    const contexteDetailsInput = document.getElementById("contexteDetails");
+    const paroleEleveInput = document.getElementById("paroleEleve");
+    const reponseAdulteInput = document.getElementById("reponseAdulte");
+    const btnTogglePrompt = document.getElementById("btnTogglePrompt");
+    const togglePromptLabel = document.getElementById("togglePromptLabel");
+    const promptPanel = document.getElementById("promptPanel");
+    const promptPreview = document.getElementById("promptPreview");
+    const btnCopyOnly = document.getElementById("btnCopyOnly");
+    const linkDuck = document.getElementById("linkDuck");
+    const linkMistral = document.getElementById("linkMistral");
+    const toast = document.getElementById("toast");
+
+    const uiTexts = {
+      standard: {
+        mainTitle: "Assistant — Recueil de la parole de l'élève",
+        mainSubtitle: "Préparez une posture d'écoute ou analysez un échange à posteriori à partir des repères institutionnels (Éduscol, Académie de Grenoble, CIDE, CNCPH).",
+        titleStep1: "Choisir le moment d'analyse",
+        labelApriori: "À priori (Préparer l'écoute)",
+        descApriori: "Je m'apprête à recevoir un élève ou j'anticipe une situation d'échange.",
+        labelAposteriori: "À posteriori (Analyser / Reformuler)",
+        descAposteriori: "L'échange a déjà eu lieu : j'évalue ma réponse et cherche des alternatives.",
+        titleStep2: "Profil de l'élève et besoins particuliers",
+        labelProfil: "Situation ou besoin particulier éventuel",
+        titleStepContext: "Contexte scolaire de l'échange",
+        labelContexteLieu: "Lieu, temps ou dispositif scolaire",
+        labelContexteDetails: "Précisions utiles sur le contexte (facultatif)",
+        hintContexteDetails: "Ex. : présence d'autres élèves à proximité, urgence de fin d'heure, activité évaluée, tension préalable dans le groupe...",
+        titleStep3: "Parole ou attitude de l'élève",
+        labelParole: "Ce que l'élève dit, exprime ou manifeste",
+        hintParole: "Saisissez les mots exacts de l'élève ou décrivez son attitude observable.",
+        examplesTitle: "Exemples de situations pour vous guider :",
+        labelAdulte: "Réponse spontanée de l'adulte (à analyser à posteriori)",
+        hintAdulte: "Indiquez la phrase prononcée par l'adulte afin que l'IA identifie ce qui ouvre ou ferme le dialogue.",
+        titleStep4: "Envoi vers l'IA souveraine",
+        hintStep4: "Cliquez sur l'un des boutons ci-dessous : le prompt documenté est copié automatiquement dans votre presse-papier et l'IA s'ouvre dans un nouvel onglet (faites ensuite Coller / Ctrl+V).",
+        showPrompt: "Afficher le prompt généré (aperçu technique)",
+        hidePrompt: "Masquer le prompt généré",
+        labelPreview: "Contenu complet copié vers l'IA :"
+      },
+      easy: {
+        mainTitle: "Aide pour écouter la parole de l'élève",
+        mainSubtitle: "Cet outil vous aide à trouver les bons mots pour écouter un élève. Il s'appuie sur les règles officielles de l'école.",
+        titleStep1: "Étape 1 : Quand se passe la situation ?",
+        labelApriori: "Avant l'échange (Préparer)",
+        descApriori: "Je vais parler avec un élève. Je cherche comment bien l'écouter.",
+        labelAposteriori: "Après l'échange (Analyser)",
+        descAposteriori: "J'ai déjà parlé avec l'élève. Je veux vérifier ma réponse et l'améliorer.",
+        titleStep2: "Étape 2 : Qui est l'élève ?",
+        labelProfil: "Choisissez le profil de l'élève :",
+        titleStepContext: "Étape 3 : Où et quand se passe la scène ?",
+        labelContexteLieu: "Choisissez le lieu ou le moment à l'école :",
+        labelContexteDetails: "Autres détails utiles (facultatif) :",
+        hintContexteDetails: "Par exemple : d'autres élèves écoutent, ou la cloche va sonner.",
+        titleStep3: "Étape 4 : Que dit ou fait l'élève ?",
+        labelParole: "Écrivez les mots ou l'attitude de l'élève :",
+        hintParole: "Écrivez avec vos mots ce que l'élève a dit ou fait.",
+        examplesTitle: "Idées de situations pour vous aider :",
+        labelAdulte: "Qu'avez-vous répondu à l'élève ?",
+        hintAdulte: "Écrivez la phrase dite par l'adulte. L'outil va dire si elle ouvre ou ferme le dialogue.",
+        titleStep4: "Étape 5 : Envoyer la demande à l'intelligence artificielle",
+        hintStep4: "1. Cliquez sur un bouton coloré ci-dessous. Votre texte est copié automatiquement. 2. Dans la nouvelle page qui s'ouvre, faites Coller.",
+        showPrompt: "Voir le texte envoyé à l'intelligence artificielle",
+        hidePrompt: "Cacher le texte envoyé",
+        labelPreview: "Voici le texte complet qui sera copié :"
+      }
+    };
+
+    function updatePromptToggleLabel() {
+      const t = easyReadActive ? uiTexts.easy : uiTexts.standard;
+      togglePromptLabel.textContent = promptVisible ? t.hidePrompt : t.showPrompt;
+    }
+
+    function applyEasyRead(active) {
+      easyReadActive = active;
+      document.body.classList.toggle("easy-read", active);
+      btnEasyRead.setAttribute("aria-pressed", active ? "true" : "false");
+      easyReadLabel.textContent = active ? "Lecture facilitée : Activée" : "Lecture facilitée : Désactivée";
+
+      const t = active ? uiTexts.easy : uiTexts.standard;
+      document.getElementById("mainTitle").textContent = t.mainTitle;
+      document.getElementById("mainSubtitle").textContent = t.mainSubtitle;
+      document.getElementById("titleStep1").textContent = t.titleStep1;
+      document.getElementById("labelApriori").textContent = t.labelApriori;
+      document.getElementById("descApriori").textContent = t.descApriori;
+      document.getElementById("labelAposteriori").textContent = t.labelAposteriori;
+      document.getElementById("descAposteriori").textContent = t.descAposteriori;
+      document.getElementById("titleStep2").textContent = t.titleStep2;
+      document.getElementById("labelProfil").textContent = t.labelProfil;
+      document.getElementById("titleStepContext").textContent = t.titleStepContext;
+      document.getElementById("labelContexteLieu").textContent = t.labelContexteLieu;
+      document.getElementById("labelContexteDetails").textContent = t.labelContexteDetails;
+      document.getElementById("hintContexteDetails").textContent = t.hintContexteDetails;
+      document.getElementById("titleStep3").textContent = t.titleStep3;
+      document.getElementById("labelParole").textContent = t.labelParole;
+      document.getElementById("hintParole").textContent = t.hintParole;
+      document.getElementById("examplesTitle").textContent = t.examplesTitle;
+      document.getElementById("labelAdulte").textContent = t.labelAdulte;
+      document.getElementById("hintAdulte").textContent = t.hintAdulte;
+      document.getElementById("titleStep4").textContent = t.titleStep4;
+      document.getElementById("hintStep4").textContent = t.hintStep4;
+      document.getElementById("labelPreview").textContent = t.labelPreview;
+      updatePromptToggleLabel();
+
+      try {
+        localStorage.setItem("parole_eleve_easy_read", active ? "1" : "0");
+      } catch (e) {}
+    }
+
+    btnEasyRead.addEventListener("click", function () {
+      const nextState = !easyReadActive;
+      applyEasyRead(nextState);
+      showToast(nextState ? "Mode lecture facilitée activé." : "Mode standard rétabli.");
+    });
+
+    try {
+      if (localStorage.getItem("parole_eleve_easy_read") === "1") {
+        applyEasyRead(true);
+      }
+    } catch (e) {}
+
+    btnTogglePrompt.addEventListener("click", function () {
+      promptVisible = !promptVisible;
+      promptPanel.classList.toggle("open", promptVisible);
+      btnTogglePrompt.setAttribute("aria-expanded", promptVisible ? "true" : "false");
+      updatePromptToggleLabel();
+    });
+
+    const profilDescriptions = {
+      standard: "Élève sans besoin particulier identifié (scolarité ordinaire).",
+      jeune: "Jeune enfant (maternelle ou début de primaire) : expression verbale limitée, parole fragile et risque très élevé de suggestibilité face aux questions de l'adulte.",
+      ebep_non_verbal: "Élève à besoins éducatifs particuliers (EBEP) non verbal ou à communication limitée : accepter les pictogrammes, gestes, dessins et outils de communication alternative et augmentée (CAA) comme formes légitimes de parole.",
+      ebep_di: "Élève à besoins éducatifs particuliers (EBEP) présentant une déficience intellectuelle : forte suggestibilité sous pression (Brown et al. ; NCJRS). Utiliser uniquement des phrases courtes, un seul sujet à la fois, des questions ouvertes simples et laisser un temps de latence important.",
+      ebep_langage: "Élève à besoins éducatifs particuliers (EBEP) avec dyslexie, troubles du langage, TSA ou élève allophone : éviter toute question suggestive ou complexe, privilégier des formulations littérales et simples, et ne jamais faire interpréter par un proche."
+    };
+
+    const contexteDescriptions = {
+      classe_collectif: "En classe — temps collectif (consigne, mise en commun, cours dialogué) avec regard et écoute potentielle de l'ensemble du groupe.",
+      classe_atelier: "En classe — travail en groupe, atelier ou temps individuel à la table de l'élève (proximité immédiate mais environnement actif).",
+      interclasse_couloir: "Fin de séance, seuil de porte, couloir ou interclasse (temps de transition contraint, passage d'élèves et d'adultes).",
+      recreation_cour: "Cour de récréation, préau, restauration scolaire ou temps périscolaire (espace ouvert, bruit, dynamique entre pairs).",
+      entretien_individuel: "Entretien individuel programmé ou bureau (vie scolaire, infirmerie, rendez-vous) offrant un cadre calme et confidentiel.",
+      sortie_activite: "Sortie scolaire, EPS, atelier pratique ou transport (cadre hors salle de classe ordinaire, vigilance sur la sécurité et la confidentialité)."
+    };
+
+    function buildPrompt() {
+      const profilText = profilDescriptions[profilSelect.value] || profilDescriptions.standard;
+      const lieuText = contexteDescriptions[contexteLieuSelect.value] || contexteDescriptions.classe_collectif;
+      const detailsContexte = contexteDetailsInput.value.trim();
+      const fullContexte = detailsContexte ? lieuText + " — Précisions : " + detailsContexte : lieuText;
+      const paroleEleve = paroleEleveInput.value.trim() || "[À compléter : parole, attitude ou situation de l'élève]";
+      const reponseAdulte = reponseAdulteInput.value.trim();
+
+      const lines = [
+        "Tu es un expert en formation des personnels de l'Éducation nationale sur l'accueil, la valorisation et le recueil de la parole de l'élève.",
+        "Ta réponse doit être STRICTEMENT circonscrite et documentée à partir des repères institutionnels et scientifiques suivants :",
+        "1. Typologie des trois registres de la parole de l'élève en milieu scolaire :",
+        "   - Parole informative : vise l'efficacité communicationnelle, relation fonctionnelle qui n'engage pas profondément (ex : demande matérielle, organisation, consigne).",
+        "   - Parole signifiante : fait sens au-delà de son contenu, dit quelque chose sur celui qui parle, parole qui engage (ex : ressenti, prise de risque intellectuelle, sentiment d'injustice ou de mise à l'écart).",
+        "   - Parole empêchée : ne peut pas advenir ou advient de manière déformée, fragmentée ou inhibée (ex : mutisme, contrariété retenue, blocage par peur du jugement).",
+        "2. Règle d'or (Éduscol / Académie de Grenoble) : Une parole ouvre le dialogue quand elle laisse à l'élève la main sur son récit ; elle le ferme quand elle le suggère, le juge, le promet ou le presse.",
+        "3. Droit d'être entendu (CIDE art. 12, Obs. gén. n°12) : Présumer la capacité de discernement, ne jamais exercer de pression pour faire parler, respecter le droit au silence.",
+        "4. Posture de non-enquête en cas de situation sensible ou de confidence (Éduscol / Cyr) : L'adulte reçoit la parole sans chercher à établir les faits ni vérifier leur véracité (mission des enquêteurs). Ne pas confronter l'élève à la personne mise en cause. Ne pas faire répéter le récit à plusieurs adultes (risque d'altération du témoignage). Noter les mots exacts de l'enfant et ses attitudes sans interpréter.",
+        "5. Ce qu'il faut absolument éviter : questions fermées ou suggestives (« Est-ce que quelqu'un t'a tapé ? »), remise en doute (« Tu es sûr ? Tu n'exagères pas ? »), fausses promesses (notamment garder le secret), interrogatoire détaillé (« Raconte-moi tout depuis le début »), culpabilisation (« Pourquoi tu n'as rien dit avant ? »), minimisation (« Ce n'est pas si grave ») ou émotion excessive de l'adulte.",
+        "6. Spécificités Élèves à Besoins Éducatifs Particuliers (OMS / CNCPH / Brown et al.) : Risque de violences multiplié par 2,9 à 4,6. Ne jamais mettre en doute leur parole. Adapter les modalités (CAA, pictogrammes, dessin, écrit, temps de pause, une seule question courte et littérale à la fois). S'appuyer si besoin sur les personnes ressources (AESH, enseignant référent, orthophoniste, médecin/assistant social scolaire) hors personne mise en cause.",
+        "7. Incidence du contexte scolaire (lieu, temps, présence des pairs) : Adapter la mise en sécurité psychologique et matérielle (ex : différer brièvement à l'abri des regards si besoin sans fermer la porte, sécuriser la prise de parole devant le groupe).",
+        "8. Suites selon la nature de la situation : en situation pédagogique ordinaire, soutenir l'engagement et la sécurité psychologique ; en situation préoccupante ou de danger, transmettre sans délai aux relais (hiérarchie, CRIP, procureur selon urgence) avec les mots exacts de l'élève.",
+        "",
+        "---",
+        "DONNÉES DE LA SITUATION À TRAITER :",
+        "- Temporalité : " + (currentMode === "apriori"
+          ? "À PRIORI (préparation d'un échange ou anticipation d'une posture d'écoute)"
+          : "À POSTERIORI (analyse réflexive d'un échange déjà survenu)"),
+        "- Profil de l'élève : " + profilText,
+        "- Contexte scolaire : " + fullContexte,
+        "- Parole ou attitude de l'élève : " + paroleEleve
+      ];
+
+      if (currentMode === "aposteriori") {
+        lines.push("- Réponse formulée par l'adulte : " + (reponseAdulte || "[Non précisée]"));
+      }
+
+      lines.push(
+        "",
+        "---",
+        "CONSIGNE DE RÉPONSE ATTENDUE :",
+        "1. IDENTIFIER LE REGISTRE DE PAROLE : Précise en 2 lignes s'il s'agit d'une parole informative, signifiante ou empêchée (ou d'un basculement vers la confidence) et ce qu'elle révèle de la posture de l'élève dans ce contexte scolaire.",
+        currentMode === "aposteriori"
+          ? "2. DIAGNOSTIC DE LA RÉPONSE ADULTE : Analyse brièvement la réponse formulée au regard du contexte (ouvre-t-elle ou ferme-t-elle la parole ? Sur quel mécanisme précis : suggestion, doute, promesse, pression, jugement, minimisation, enquête, exposition devant les pairs ?)."
+          : "2. VIGILANCE INITIALE : Rappelle en 2 lignes les points d'attention prioritaires pour accueillir cette parole selon le profil de l'élève et le contexte scolaire indiqué.",
+        "3. DEUX PROPOSITIONS ALTERNATIVES DE RÉPONSES CONCRÈTES (formulations exactes prêtes à être dites à l'élève, adaptées à son âge, son profil et au lieu/moment) :",
+        "   - Proposition 1 (Posture d'accueil, d'écoute et de sécurisation dans le contexte donné) : verbatim exact + justification documentée par les textes de référence.",
+        "   - Proposition 2 (Posture d'ouverture et de relance non suggestive, ou d'honnêteté sur le cadre/la suite selon la situation) : verbatim exact + justification documentée par les textes de référence.",
+        "4. REPÈRE ACTION / SUITE : Indique en 2 lignes la conduite professionnelle recommandée juste après l'échange (régulation pédagogique, prise de notes factuelle ou relais de protection selon la gravité)."
+      );
+
+      return lines.join("\n");
+    }
+
+    function updatePromptPreview() {
+      promptPreview.value = buildPrompt();
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      if (mode === "apriori") {
+        btnApriori.classList.add("active");
+        btnAposteriori.classList.remove("active");
+        groupReponseAdulte.style.display = "none";
+      } else {
+        btnAposteriori.classList.add("active");
+        btnApriori.classList.remove("active");
+        groupReponseAdulte.style.display = "block";
+      }
+      updatePromptPreview();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+      }
+      toastTimer = setTimeout(function () {
+        toast.classList.remove("show");
+      }, 4000);
+    }
+
+    function copyTextReliable(text) {
+      let success = false;
+      const tempTextarea = document.createElement("textarea");
+      tempTextarea.value = text;
+      tempTextarea.setAttribute("readonly", "");
+      tempTextarea.style.position = "fixed";
+      tempTextarea.style.opacity = "0";
+      tempTextarea.style.left = "-9999px";
+      document.body.appendChild(tempTextarea);
+      tempTextarea.select();
+      tempTextarea.setSelectionRange(0, text.length);
+      try {
+        success = document.execCommand("copy");
+      } catch (e) {
+        success = false;
+      }
+      document.body.removeChild(tempTextarea);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () {});
+      }
+      return success;
+    }
+
+    btnApriori.addEventListener("click", function () {
+      setMode("apriori");
+    });
+
+    btnAposteriori.addEventListener("click", function () {
+      setMode("aposteriori");
+    });
+
+    profilSelect.addEventListener("change", updatePromptPreview);
+    contexteLieuSelect.addEventListener("change", updatePromptPreview);
+    contexteDetailsInput.addEventListener("input", updatePromptPreview);
+    paroleEleveInput.addEventListener("input", updatePromptPreview);
+    reponseAdulteInput.addEventListener("input", updatePromptPreview);
+
+    btnCopyOnly.addEventListener("click", function () {
+      updatePromptPreview();
+      copyTextReliable(promptPreview.value);
+      showToast("Prompt copié dans le presse-papier !");
+    });
+
+    linkDuck.addEventListener("click", function () {
+      updatePromptPreview();
+      copyTextReliable(promptPreview.value);
+      showToast("Prompt copié ! Collez-le (Ctrl+V) dans Duck.ai.");
+    });
+
+    linkMistral.addEventListener("click", function () {
+      updatePromptPreview();
+      copyTextReliable(promptPreview.value);
+      showToast("Prompt copié ! Collez-le (Ctrl+V) dans Le Chat.");
+    });
+
+    // QR Code dynamique (URL propre sans exposer ?code= lors du partage public)
+    const cleanShareUrl = window.location.href.startsWith("http")
+      ? window.location.origin + window.location.pathname
+      : "https://patcanope.github.io/recueil-parole-eleve/";
+    const encodedUrl = encodeURIComponent(cleanShareUrl);
+    const qrSmallUrl = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=" + encodedUrl;
+    const qrLargeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=6&data=" + encodedUrl;
+
+    document.getElementById("qrSmall").src = qrSmallUrl;
+    document.getElementById("qrLarge").src = qrLargeUrl;
+    document.getElementById("shareUrlText").textContent = cleanShareUrl;
+
+    const qrTrigger = document.getElementById("qrTrigger");
+    const qrModal = document.getElementById("qrModal");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+
+    qrTrigger.addEventListener("click", function () {
+      qrModal.classList.add("open");
+    });
+
+    qrTrigger.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        qrModal.classList.add("open");
+      }
+    });
+
+    closeModalBtn.addEventListener("click", function () {
+      qrModal.classList.remove("open");
+    });
+
+    qrModal.addEventListener("click", function (e) {
+      if (e.target === qrModal) {
+        qrModal.classList.remove("open");
+      }
+    });
+
+    updatePromptPreview();
+  });
+</script>
+
+</body>
+</html>
